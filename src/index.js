@@ -7,6 +7,7 @@
 
 import 'dotenv/config';
 import express from 'express';
+import cors from 'cors';
 import { createRequire } from 'module';
 import { securityHeaders, rateLimit, isValidImdbId, sanitizeString, isValidEpisodeNumber } from './security.js';
 import MoviesDriveScraper from './scrapers/moviesdrive.js';
@@ -24,6 +25,18 @@ const manifest = require('../manifest.json');
 
 // Initialize Express app
 const app = express();
+
+// Global CORS support for Stremio clients (web/desktop/mobile/TV)
+app.use(
+  cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization'],
+    credentials: false,
+    maxAge: 86400,
+  })
+);
+app.options('*', cors());
 
 // Security middleware
 app.use(securityHeaders);
@@ -56,6 +69,13 @@ app.get('/health', (req, res) => {
  */
 app.get('/manifest.json', (req, res) => {
   res.json(manifest);
+});
+
+/**
+ * Root endpoint - redirect to manifest for quick addon installation
+ */
+app.get('/', (req, res) => {
+  res.redirect('/manifest.json');
 });
 
 /**
